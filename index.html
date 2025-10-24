@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>은가비 — 앱 모드</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700;900&display=swap" rel="stylesheet">
+
+<!-- ✅ 앱 아이콘 & PWA 설정 -->
+<link rel="icon" href="lll.png" type="image/png">
+<link rel="apple-touch-icon" href="lll.png">
+<link rel="manifest" href="manifest.json">
+
+<style>
+:root{
+  --bg:#fff; --primary:#4CAF50; --primary-dark:#388E3C;
+  --muted:#E8F5E9; --card-bg:#F1F8E9; --text:#263238;
+  --accent:#A5D6A7; --radius:12px;
+}*{box-sizing:border-box}
+html,body{height:100%;}
+body{margin:0;font-family:'Noto Sans KR',system-ui;background:var(--bg);color:var(--text);}
+.app{max-width:900px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header.app-header{padding:18px 20px;background:var(--primary);}
+header.app-header h1{margin:0;color:#fff}
+header.app-header p{margin:0;color:#E8F5E9;font-size:0.9rem}
+main.screens{flex:1;position:relative;overflow:hidden;padding:16px}
+.screen{position:absolute;inset:0;padding:18px;opacity:0;pointer-events:none;transition:opacity 0.3s}
+.screen.active{opacity:1;pointer-events:auto}
+.home-hero{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px;border-radius:16px;background:var(--card-bg);box-shadow:0 8px 20px rgba(0,0,0,0.06)}
+.btn{padding:10px 18px;border:none;border-radius:10px;cursor:pointer;font-weight:700}
+.btn.primary{background:var(--primary);color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:20px}
+.card{background:var(--card-bg);border-radius:12px;padding:14px;box-shadow:0 6px 12px rgba(0,0,0,0.06);cursor:pointer;transition:transform 0.2s}
+.card:hover{transform:translateY(-4px)}
+.back-btn, .home-btn{background:var(--accent);padding:8px 16px;border:none;border-radius:8px;cursor:pointer;align-self:flex-start}
+.top-nav{display:flex;justify-content:flex-start;margin-bottom:10px}
+.home-btn{font-size:1.2rem}
+.sub-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:20px}
+.sub-card{
+  background: var(--muted);
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: none;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}.sub-card h4{margin:0 0 8px 0;color:var(--primary-dark);}
+.sub-card p{margin:0;color:var(--text);font-size:0.95rem;}
+.sub-card:hover{transform:translateY(-4px); box-shadow:0 6px 12px rgba(0,0,0,0.06);}
+/* 상세페이지 카드만 hover/애니메이션 제거 */
+#detail-page .sub-card{
+  cursor: default;
+  transition: none;
+  transform: none;
+  box-shadow: none;
+}/* 참고칸 스타일 (서브카드 아래 독립) */
+.reference-box{
+  margin-top:20px;
+  padding:10px;
+  background:#ffffff;
+  border-left:4px solid var(--primary);
+  font-size:0.9rem;
+  color:#333;
+}.reference-box a{
+  color:var(--primary-dark);
+  text-decoration:underline;
+}/* 인트로 화면 */
+#intro-screen{position:fixed;inset:0;display:flex;justify-content:center;align-items:center;background:#fff;z-index:9999;transition:opacity 0.8s ease;}
+#intro-screen img{width:230px;cursor:pointer;transition:transform 0.3s ease;}
+#intro-screen img:hover{transform:scale(1.05);}
+</style>
+</head>
+<body>
+
+<!-- 시작 화면 -->
+<div id="intro-screen">
+  <img src="lll.png" alt="은가비 로고" id="intro-logo" />
+</div>
+
+<!-- 앱 본문 -->
+<div class="app" id="main-app" style="display:none;">
+  <header class="app-header">
+    <h1>은가비</h1>
+    <p>헤류뭄해리로 당신의 그린나래가 드러나길</p>
+  </header>
+  <main class="screens">
+    <!-- 홈 화면 -->
+    <section id="home" class="screen active">
+      <div class="home-hero">
+        <h2>환영합니다 — 은가비</h2>
+        <p>시작하기를 누르면 정보, 치료, 지원 화면으로 이동할 수 있습니다.</p>
+        <button class="btn primary" id="start-btn">시작하기</button>
+      </div>
+    </section>
+
+    <!-- 메뉴 화면 -->
+    <section id="menu-page" class="screen">
+      <div class="top-nav">
+        <button class="home-btn" id="home-btn">🏠 홈</button>
+      </div>
+      <div class="cards">
+        <div class="card" data-target="info-page"><h3>정보</h3><p>질환 정의, 발병 원인, 주요 증상</p></div>
+        <div class="card" data-target="treat-page"><h3>치료</h3><p>치료 방법, 약물, 연구 진행 척도</p></div>
+        <div class="card" data-target="support-page"><h3>지원</h3><p>관련 기관, 지원 프로그램</p></div>
+      </div>
+    </section>
+    <!-- 각 세부 페이지, 상세페이지 코드 동일하게 유지 -->
+    <!-- info-page, treat-page, support-page, detail-page 내용은 이전 코드 그대로 붙여넣으면 됨 -->
+    <!-- 정보 페이지 -->
+    <section id="info-page" class="screen">
+      <button class="back-btn" data-back>← 뒤로가기</button>
+      <h2>정보</h2>
+      <div class="sub-cards">
+        <div class="sub-card" data-detail-title="질환 정의" data-detail-text="-사이토카인은 대식 세포, 림프구, 비만 세포 등의 다양한 면역 세포와 내피 세포(혈관과 림프관의 내벽에서 생성되는 세포)와 같은 다른 세포 유형에서 생성되는 저분자 중량 세포외 시그널링 단백질의 집합체입니다. 인체 내에서 세포 증식과 선척적, 후천적 면역 반응을 포함하는 다양한 생물학적 기능과 전염증성 및 소염 작용을 조절하는 세포 표면 수용체에 결합되어 면역 조절자 역할을 합니다. 그러나 역기능적 면역 반응으로 폐에 면역 세포가 더 유입되는 경우 염증성 사이토카인이 과도하게 생성되어 사이토카인 폭풍 증후군이 나타납니다. 
+          -일반적인 면역 반응에서는 사이토카인으로 인해 염증 반응이 유도되며, 인체는 체온을 올리고 고름을 형성하는 등의 방법으로 방어를 시작한다. 사이토카인 폭풍의 경우 이러한 면역 과정에 이상이 생겨 사이토카인이 과다하게 발현, 작용하면서 퇴치 대상인 항원을 넘어 인체의 정상적인 기능까지 해치게 된다. " data-detail-ref="https://www.cas.org/ko/resources/cas-insights/cytokine-storm-warning-the-critical-role-of-cytokines-in-immunity-and-infection(내용 많은 다른 사이트)
+          https://ko.wikipedia.org/wiki/%EC%82%AC%EC%9D%B4%ED%86%A0%EC%B9%B4%EC%9D%B8_%ED%8F%AD%ED%92%8D(위키백과)
+          https://namu.wiki/w/%EC%82%AC%EC%9D%B4%ED%86%A0%EC%B9%B4%EC%9D%B8%20%ED%8F%AD%ED%92%8D(나무위키)
+          https://en.wikipedia.org/wiki/Cytokine_storm(위키피디아)">
+          <h4>질환 정의</h4>
+          <p>사이토카인 폭풍은 면역폭주의 일종으로, 외부에서 침투한 바이러스에 대항하기 위한 인체 내 면역계의 과도한 반응이 정상 세포까지 공격하여 일어난다. </p>
+        </div>
+        <div class="sub-card" data-detail-title="발병 원인" data-detail-text="-사이토카인 폭풍 증후군(CSS) 또는 사이토카인 분비 증후군(CRS)은 일반적으로 바이러스 감염으로 발생하는 침투성 감염 반응으로, 많은 세포에서 전염증성 사이토카인이 과도하게 분비되는 것이 특징입니다. 이렇게 감염 프로세스가 조절되지 않으면 패혈 쇼크, 복합 장기 파손, 심한 경우 장기 부전까지 발생할 수 있습니다.
+          때때로 인체 숙주 세포에 바이러스가 침입하여 자손 바이러스를 복제 및 배출할 수 있는데 이 경우 파이롭토시스(염증에 의한 세포예정사) 발생으로 인체의 선천적, 적응성 면역 체계가 활성화될 수 있습니다. 이러한 바이러스 감염은 폐의 상피 세포와 폐포대식세포에서 다양한 염증성 사이토카인과 케모카인이 생성되는 원인이 됩니다. 
+          -다른 원인 물질로는 엡스타인-바 바이러스 , 거대세포바이러스 , A군 연쇄상 구균 및  이식편대숙주병과 같은 비감염성 상태가 있습니다 .
+          - 그러한 원인 중 하나는 병원성 단핵구 의 축적으로 이어지는 지연된 I형 인터페론 반응입니다 . 높은 바이러스혈증은 또한 악화된 I형 인터페론 반응 및 더 나쁜  예후 와 관련이 있습니다 . [ 37 ] 당뇨병 , 고혈압 및 심혈관 질환은 모두 COVID-19 환자의 사이토카인 폭풍의 위험 요소입니다.
+          -인터루킨 6 ( IL-6 ),인터페론 ( IFN )" data-detail-ref="https://en.wikipedia.org/wiki/Interleukin_6(IL-6(인터루킨-6))
+          https://en.wikipedia.org/wiki/Interferon(인터페론)">
+          <h4>발병 원인</h4>
+          <p>바이러스 감염으로 발생하는 침투성 감염, 비감염성 상태, 인터루킨6(IL-6), 인터페론(IFN)</p>
+        </div>
+        <div class="sub-card" data-detail-title="주요 증상" data-detail-text="-인체를 구성하는 단백질은 40도 이상에서 오랫동안 노출될 경우 단백질 변형이 일어날 수 있고, 그 결과 정상세포가 면역 세포에 의해 공격을 받아 다발성 장기 부전으로 사망할 수 있다.
+          -사이토카인 폭풍 증후군이 발생하면 혈관투과성이 증가하여 체액 세포와 혈액 세포가 폐포로 이동하며 결과적으로 폐부종, ARDS, 심한 경우 호흡 부전으로 이어질 수 있습니다. 사이토카인 폭풍의 이러한 임상적 징후는 또한 패혈증, 파종성 혈관 내 응고, 조직 손상, 복합 장기 파손과 같은 전신 염증도 일으킬 수 있습니다." data-detail-ref="https://example.com/reference3">
+          <h4>주요 증상</h4>
+          <p>체온이 42도를 넘나드는 심한 고열과 오한 등이 있으며, 이외에 구토, 설사, 두통, 저혈압, 의식 상실 등이 동반된다.</p>
+        </div>
+        <div class="sub-card" data-detail-title="발병 사례" data-detail-text="2006년 영국 노스윅 파크 병원 에서 실시한 한 연구에서는 약물 테랄리주맙을 투여받은 6명의 자원봉사자 모두 가 다발성 장기 부전, 고열, 전신 염증 반응을 보이는 중증 질환을 앓게 되었다 . 제약 회사를 대신하여 임상 시험을 진행하는 회사 인 파렉셀은 테랄리주맙이 남성들이 경험한 위험한 반응인 사이토카인 폭풍을 일으킬 수 있다고 주장했다." data-detail-ref="https://example.com/reference2">          
+          <h4>발병 사례</h4>
+          <p>테랄리주맙</p>
+      </div>
+        <div class="sub-card" data-detail-title="발병 사례" data-detail-text="사이토카인 폭풍의 위험도는 국제적으로 5개 등급(5-grade)으로 분류된다.
+          1급(D89.831)
+          미약한 반응, 해열제 등으로 처치 가능.
+          2급(D89.832)
+          24시간 이내의 약한 반응.
+          3급(D89.833)
+          장기적 반응, 증상 개선 후 재발(신부전, 폐침윤 등).
+          4급(D89.834)
+          생명 위험, 승압제, 인공호흡기 필요.
+          5급(D89.835)
+          사망.
+          -사이토카인 폭풍을 유발할 수 있는 사이토카인 폭풍 증후군에는 가족 성 혈구탐식성 림프조직구증 , 엡스타인-바 바이러스 관련 혈구탐식성 림프조직구증, 전신성 또는 비전신성 소아 특발성  관절염 관련 대식세포 활성화 증후군 , NLRC4 대식세포 활성화 증후군, 사이토카인 방출 증후군 , 패혈증 등이 있습니다 ." data-detail-ref="https://example.com/reference2">          
+          <h4>그 외</h4>
+          <p>위험도, 관련 증후군</p>
+        </div>
+    </section>
+    <!-- 치료 페이지 -->
+    <section id="treat-page" class="screen">
+      <button class="back-btn" data-back>← 뒤로가기</button>
+      <h2>치료</h2>
+      <div class="sub-cards">
+        <div class="sub-card" data-detail-title="치료 방법" data-detail-text="-중증 COVID-19 환자의 사이토카인 폭풍 증상을 관리하는 용도로 승인된 약물은 아직 없습니다. 감염 억제를 위해 코르티코스테로이드가 일반적으로 사용되지만 이러한 약물을 COVID-19 환자에게 투여하는 경우 주의가 필요하며 관련 폐손상을 악화시킬 수 있습니다.IL-6-매개 경로를 대상으로 하는 치료법을 포함하여 여러 사이토카인 및 해당 수용체를 대상으로 하는 대체 면역 억제 전략에 대한 연구가 진행되고 있습니다.
+          -SARS-CoV-2 감염은 면역 세포를 활성화하며 IL-6을 비롯한 기타 염증성 사이토카인 분비의 원인이 됩니다. IL-6는 용해성 IL-6 수용체(sIL-6R)에 결합되어 다른 단백질, gp130 이합체를 포함하는 복합체가 내피 세포 표면에서 형성됩니다. 그러면 내피 세포에서 사이토카인이 분비되고 그에 따라 감염 부위로 면역 세포를 유인해 더 많은 사이토카인이 분비되면서 사이토카인 폭풍이 발생하는 것입니다. IL-6 수용체 길항제가 IL-6 수용체에 결합되어 IL-6와의 상호작용과 후속 생물학적 이벤트를 차단합니다.
+          -과도한 IL-6는 COVID-19 환자의 사이토카인 폭풍을 야기할 수 있지만 IL-6는 폐 복구와 리모델링에 도움을 준다는 점에서 회복에 중요한 역할을 합니다. 즉 환자 결과에 영향을 미치는 중요 요인이 될 수 있습니다." data-detail-ref="https://pmc.ncbi.nlm.nih.gov/articles/PMC3294426/pdf/zmr16.pdf(영어-못 읽음)
+          https://pmc.ncbi.nlm.nih.gov/articles/PMC7361342/pdf/JMV-93-250.pdf(영어-못 읽음)
+          토실리주맙으로 중증 COVID-19 환자의 효과적인 치료 | PNAS(중국)
+          https://www.nature.com/articles/s41392-025-02178-y#Sec24
+          -사이토카인 방출 증후군: https://pubmed.ncbi.nlm.nih.gov/32787748/">
+          <h4>치료 방법</h4>
+          <p>치료제는 아직 뚜렷하지 않음</p>
+        </div>
+        <div class="sub-card" data-detail-title="치료 약물" data-detail-text="니코틴아마이드:염증성 사이토카인의 강력한 억제제
+          마그네슘은: 면역 체계를 조절하여 염증성 사이토카인 생성을 감소
+          데카사메타손(합성 코르티코스테로이드)/단기간 사용:COVID-19 환자의 심각한 사이토카인 폭풍 또는 과염증 단계를 억제함으로써 사이토카인 폭풍으로 인한 염증 및 폐 손상의 심각도를 감소시킴
+          CAR-T 치료제" data-detail-ref=https://example.com/reference6">
+          <h4>치료 약물</h4>
+          <p>니코틴아마이드, 마그네슘은, 데카사메타손, CAR-T 치료제</p>
+        </div>
+        <div class="sub-card" data-detail-title="해당 질병에 관한 연구 진행 척도" data-detail-text="-일부 CAR-T 세포치료법 사례와 관련이 있으며 사이토카인 폭풍 증후군 치료 목적으로 승인을 받은 항 IL-6 수용체 항체인 토실리주맙에 대한 임상 시험이 중국 내 COVID-19 환자를 대상으로 시작되었습니다. 21명의 중증 환자를 대상으로 한 초기 토실리주맙 치료 결과는 희망적입니다. 치료 1일차에 모든 환자의 체온이 정상 수준으로 회복되었습니다. 환자 중 75%가 산소 보조 치료에 대한 의존도가 낮아졌으며 결과적으로 모든 환자가 퇴원을 했습니다.토실리주맙은 미국에서도 임상 시험을 실시했으며 치사율을 낮추지는 못했지만 입원 기간 단축과 연관이 있는 것으로 나타났습니다.또 다른 항 IL6R 항체인 사릴루맙에 대한 임상 시험도 진행되었으며 사이토카인 폭풍 증후군 치료에 유의한 효능을 보이지는 않았습니다." data-detail-ref="https://scienceon.kisti.re.kr/srch/selectPORSrchTrend.do?cn=SCTM00204224(필터)
+          https://www.whosaeng.com/152806(심폐 우회술)
+          https://www.medicaltimes.com/Main/News/NewsView.html?ID=1132965(룩솔리티닙)
+          http://webzine.cnuh.co.kr/2021/02/sec2/study(걍 설명 느낌)
+          https://www.ibs.re.kr/cop/bbs/BBSMSTR_000000000971/selectBoardArticle.do?nttId=18263(본 적 없는 내용까지 있는 설명+치료제)
+          https://www.kaist.ac.kr/news/html/news/?mode=V&mng_no=8970(카이스트)">
+          <h4>해당 질병에 관한 연구 진행 척도</h4>
+          <p>CAR-T 세포치료법, 토실리주맙 치료, 사릴루맙</p>
+        </div>
+      </div>
+    </section>
+    <!-- 지원 페이지 -->
+    <section id="support-page" class="screen">
+      <button class="back-btn" data-back>← 뒤로가기</button>
+      <h2>지원</h2>
+      <div class="sub-cards">
+        <div class="sub-card" data-detail-title="관련 기관" data-detail-text="예시: 보건복지부 산하 희귀질환센터에서 지원을 받을 수 있습니다." data-detail-ref="https://www.nhis.or.kr/nhis/index.do(국민건강보험)
+          https://helpline.kdca.go.kr/cdchelp/ph/ptlcontents/selectPtlConSent.do?schSno=110&menu=B0101(질병청)">
+          <h4>관련 기관</h4>
+          <p>예시: 보건복지부 산하 희귀질환센터에서 지원을 받을 수 있습니다.</p>
+        </div>
+        <div class="sub-card" data-detail-title="지원 프로그램" data-detail-text="예시: 치료비 지원, 상담 서비스, 환자 네트워크 프로그램이 있습니다." data-detail-ref="https://example.com/reference8">
+          <h4>지원 프로그램</h4>
+          <p>예시: 치료비 지원, 상담 서비스, 환자 네트워크 프로그램이 있습니다.</p>
+      </div>
+    </section>
+    <!-- 상세페이지 -->
+    <section id="detail-page" class="screen">
+      <button class="back-btn" id="detail-back">← 뒤로가기</button>
+      <div class="sub-cards">
+        <div class="sub-card">
+          <h4 id="detail-title">상세 제목</h4>
+          <p id="detail-text">여기에 상세 내용 예시를 작성하세요.</p>
+        </div>
+      </div>
+      <!-- 참고칸: 서브카드 아래 독립 -->
+      <div class="reference-box" id="detail-ref">
+        <a href="#" target="_blank">참고 링크를 추가하세요.</a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// 인트로 화면 → 앱
+const intro=document.getElementById("intro-screen");
+const logo=document.getElementById("intro-logo");
+const app=document.getElementById("main-app");
+logo.addEventListener("click",()=>{
+  intro.style.opacity="0";
+  setTimeout(()=>{intro.style.display="none";app.style.display="flex";},800);
+});
+
+// 홈 → 메뉴 이동
+const startBtn=document.getElementById('start-btn');
+const homeScreen=document.getElementById('home');
+startBtn.addEventListener('click',()=>{
+  homeScreen.classList.remove('active');
+  document.getElementById('menu-page').classList.add('active');
+});
+
+// 홈 버튼
+const homeBtn=document.getElementById('home-btn');
+homeBtn.addEventListener('click',()=>{
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  homeScreen.classList.add('active');
+});
+
+// 카드 클릭 → 페이지 이동
+document.querySelectorAll('.card').forEach(card=>{
+  card.addEventListener('click',()=>{
+    const target=card.dataset.target;
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(target).classList.add('active');
+  });
+});
+
+// 뒤로가기 버튼
+document.querySelectorAll('[data-back]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('menu-page').classList.add('active');
+  });
+});
+
+// 서브카드 → 상세페이지
+let lastSubPage=null;
+document.querySelectorAll('.sub-card').forEach(card=>{
+  card.addEventListener('click',()=>{
+    if(card.closest('#detail-page')) return;
+    lastSubPage=card.closest('.screen');
+    const title=card.dataset.detailTitle;
+    const text=card.dataset.detailText;
+    const ref=card.dataset.detailRef;
+    const detailCard=document.querySelector('#detail-page .sub-card');
+    detailCard.querySelector('#detail-title').innerText=title;
+    detailCard.querySelector('#detail-text').innerText=text;
+    document.querySelector('#detail-ref').innerHTML=`<a href="${ref}" target="_blank">${ref}</a>`;
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('detail-page').classList.add('active');
+  });
+});
+
+// 상세페이지 뒤로가기
+document.getElementById('detail-back').addEventListener('click',()=>{
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  if(lastSubPage) lastSubPage.classList.add('active');
+  else document.getElementById('menu-page').classList.add('active');
+});
+</script>
+</body>
+</html>
